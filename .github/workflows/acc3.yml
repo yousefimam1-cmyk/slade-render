@@ -1,0 +1,95 @@
+name: acc3
+
+# acc3 hybrid render: the PC prepares per-chunk bundles of the CPU filter-graph stage (mezzanines + memes + ass + fonts + exact ffmpeg command),
+# encrypted with RENDER_KEY (openssl Salted__ blobs in a release). One runner per chunk runs the SAME graph with libx264, output = encrypted raw h264 artifact.
+# The PC concatenates cloud and PC (NVENC) chunks losslessly, muxes the audio it rendered once, and runs the QA. Nothing private is in git.
+on:
+  workflow_dispatch:
+    inputs:
+      chunks:
+        description: "comma list of chunk ids (a01,a02,...)"
+        required: true
+        type: string
+      bundle_tag:
+        description: "release tag holding <chunk>.tar.enc"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      chunks: ${{ steps.m.outputs.chunks }}
+    steps:
+      - id: m
+        env:
+          CH: ${{ inputs.chunks }}
+          TAG: ${{ inputs.bundle_tag }}
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9._-]{1,80}$ ]] || { echo "bad bundle_tag"; exit 1; }
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re, sys
+          ids = [x.strip() for x in os.environ["CH"].split(",") if x.strip()]
+          if not ids or not all(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", x) for x in ids): sys.exit("bad chunk ids")
+          print("chunks=" + json.dumps(list(dict.fromkeys(ids)), separators=(",", ":")))
+          PY
+
+  render:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJSON(needs.setup.outputs.chunks) }}
+    name: chunk (${{ matrix.chunk }})
+    env:
+      FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
+      FF_DIR: ${{ github.workspace }}/.cache/ffmpeg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cloud
+      - name: cache week
+        id: wk
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: cache ffmpeg
+        id: ffc
+        uses: actions/cache@v4
+        with:
+          path: .cache/ffmpeg
+          key: ffmpeg-btbn-master-gpl-${{ steps.wk.outputs.week }}
+      - name: static ffmpeg (BtbN)
+        if: steps.ffc.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$FF_DIR"
+          curl -fsSL --retry 3 "$FFMPEG_URL" | tar -xJ -C "$FF_DIR" --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
+      - name: download encrypted chunk bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.bundle_tag }}
+          CHUNK: ${{ matrix.chunk }}
+        run: |
+          echo "$FF_DIR" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/in"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/in" -p "$CHUNK.tar.enc"
+          [ "$(head -c 8 "$RUNNER_TEMP/in/$CHUNK.tar.enc")" = "Salted__" ] || { echo "not encrypted"; exit 1; }
+      - name: decrypt, render chunk, encrypt
+        env:
+          RENDER_KEY: ${{ secrets.RENDER_KEY }}
+          CHUNK: ${{ matrix.chunk }}
+        run: bash cloud/acc3_chunk.sh "$CHUNK" "$RUNNER_TEMP/in" "$RUNNER_TEMP/out"
+      - name: upload encrypted output (1 day)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ matrix.chunk }}
+          path: ${{ runner.temp }}/out/*.out.tar.enc
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
