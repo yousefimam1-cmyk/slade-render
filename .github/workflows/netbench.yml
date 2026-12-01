@@ -1,0 +1,20 @@
+name: netbench
+on:
+  workflow_dispatch:
+    inputs:
+      url: {required: true}
+      rel: {required: false, default: ''}
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - name: R2 single
+        run: curl -s -o /tmp/a -w "R2 single %{speed_download} B/s %{time_total}s\n" "${{ inputs.url }}"
+      - name: R2 parallel 8 ranges
+        run: |
+          s=$(date +%s.%N); for i in 0 1 2 3 4 5 6 7; do (curl -s -r $((i*26214400))-$((i*26214400+26214399)) -o /tmp/r$i "${{ inputs.url }}")& done; wait; e=$(date +%s.%N); echo "R2 par8 $(echo "209715200/($e-$s)/1000000"|bc -l) MB/s"
+      - name: GH release asset
+        if: inputs.rel != ''
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          s=$(date +%s.%N); gh release download "${{ inputs.rel }}" -R ${{ github.repository }} -p '*' -D /tmp/rel; e=$(date +%s.%N); echo "GH release $(echo "209715200/($e-$s)/1000000"|bc -l) MB/s"
