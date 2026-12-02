@@ -1,0 +1,59 @@
+name: demucs
+
+# Vocal separation (htdemucs, CPU). Public repo: input and output are ENCRYPTED release assets (openssl Salted__, RENDER_KEY secret).
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_tag:
+        description: "release tag holding <name>.flac.enc"
+        required: true
+        type: string
+      name:
+        description: "asset base name"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  dm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: install demucs (CPU torch)
+        run: |
+          pip install torch==2.0.1 torchaudio==2.0.2 --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install "numpy<2" soundfile demucs==4.0.1
+      - name: download encrypted input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.bundle_tag }}
+          NAME: ${{ inputs.name }}
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9._-]{1,80}$ && "$NAME" =~ ^[A-Za-z0-9_-]{1,40}$ ]] || { echo bad input; exit 1; }
+          mkdir -p "$RUNNER_TEMP/in" "$RUNNER_TEMP/out"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/in" -p "$NAME.flac.enc"
+          [ "$(head -c 8 "$RUNNER_TEMP/in/$NAME.flac.enc")" = "Salted__" ] || { echo "not encrypted"; exit 1; }
+      - name: decrypt, separate vocals, encrypt
+        env:
+          RENDER_KEY: ${{ secrets.RENDER_KEY }}
+          NAME: ${{ inputs.name }}
+        run: |
+          echo "::add-mask::$RENDER_KEY"
+          D="$RUNNER_TEMP"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:RENDER_KEY -in "$D/in/$NAME.flac.enc" -out "$D/in.flac"
+          ffmpeg -y -v error -i "$D/in.flac" -ac 2 -ar 44100 "$D/mix.wav"
+          python -m demucs --two-stems=vocals -n htdemucs -d cpu -o "$D/dm" "$D/mix.wav"
+          ffmpeg -y -v error -i "$D/dm/htdemucs/mix/vocals.wav" -ac 1 -ar 16000 -c:a flac "$D/vocals.flac"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt -pass env:RENDER_KEY -in "$D/vocals.flac" -out "$D/out/$NAME.out.flac.enc"
+          rm -rf "$D/in.flac" "$D/mix.wav" "$D/dm" "$D/vocals.flac"
+      - name: upload encrypted output to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.bundle_tag }}
+        run: gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP"/out/*.out.flac.enc
