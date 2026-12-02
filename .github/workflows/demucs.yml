@@ -25,8 +25,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
-      - name: install demucs (CPU torch)
+      - name: install demucs (CPU torch) + ffmpeg
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install torch==2.0.1 torchaudio==2.0.2 --extra-index-url https://download.pytorch.org/whl/cpu
           pip install "numpy<2" soundfile demucs==4.0.1
       - name: download encrypted input
