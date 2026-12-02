@@ -161,7 +161,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:RENDER_KEY -in audio.enc -out a.flac
-          sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+          pip install -q imageio-ffmpeg && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
           ffmpeg -v error -y -i a.flac -ac 1 -ar 16000 a.wav
           pip install -q faster-whisper cryptography
           python3 - <<'PY'
