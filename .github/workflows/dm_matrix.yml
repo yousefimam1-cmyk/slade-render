@@ -42,12 +42,12 @@ jobs:
       matrix:
         i: ${{ fromJSON(needs.plan.outputs.m) }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
           cache: pip
           cache-dependency-path: .github/dm-requirements.txt
-      - uses: actions/checkout@v4
       - name: ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: install demucs (CPU torch)
