@@ -98,16 +98,40 @@ def make(frame, hook, key, out, font_path):
     ImageDraw.Draw(img).rectangle([0, 0, W - 1, H - 1], outline=ORANGE, width=BORDER)
     img.save(out, quality=92); return img
 
-def run(rid, pkg, t, hooks):
-    mp4 = os.path.join(pkg, "reels", rid + ".mp4"); fr = pick_frame(mp4, t)
+def run(rid, pkg, t, hooks, font=None, mp4=None, outdir=None):
+    """pkg layout (runner): <pkg>/reels/<id>.mp4. PC layout: pass mp4= and outdir= explicitly."""
+    mp4 = mp4 or os.path.join(pkg, "reels", rid + ".mp4"); outdir = outdir or os.path.join(pkg, "reels"); fr = pick_frame(mp4, t)
     if fr is None: raise RuntimeError("no frame")
-    fp = find_font(); outs = []
+    fp = font or find_font(); outs = []
     for kind, name in (("yt", rid + ".thumb_yt.jpg"), ("ig", rid + ".cover_ig.jpg")):
         hook, key = hooks[kind]
-        o = os.path.join(pkg, "reels", name); img = make(fr, hook, key, o, fp); outs.append(o)
+        o = os.path.join(outdir, name); img = make(fr, hook, key, o, fp); outs.append(o)
         if kind == "ig":
             g = o.replace(".cover_ig.jpg", ".cover_ig_grid.jpg"); img.crop((0, SAFE_Y0, W, SAFE_Y1)).save(g, quality=90); outs.append(g)
     return outs
+
+# ---- QA helpers (also used by the PC render: g30_render.cover_and_first_frame_qa) ----
+FF_LUM_MIN = 45.0; FF_STD_MIN = 18.0; HOOK_WHITE_MIN = 0.015; HOOK_BLACK_MIN = 0.03; HOOK_BAND = (0.14, 0.30)
+
+def first_frame_codes(mp4):
+    import numpy as np
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", mp4, "-frames:v", "1", "-vf", "scale=270:480", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, timeout=60)
+    a = np.frombuffer(r.stdout, np.uint8)
+    if a.size != 480 * 270 * 3: return ["first_frame_missing"]
+    a = a.reshape(480, 270, 3); g = a.astype(np.float32).mean(axis=2); out = []
+    if g.mean() < FF_LUM_MIN or g.std() < FF_STD_MIN: out.append("first_frame_dark")
+    gb = g[int(HOOK_BAND[0] * 480):int(HOOK_BAND[1] * 480)]
+    if not ((gb > 235).mean() >= HOOK_WHITE_MIN and (gb < 25).mean() >= HOOK_BLACK_MIN): out.append("no_hook")
+    return out
+
+def thumb_codes(d, rid):
+    from PIL import Image
+    for n, size in ((rid + ".thumb_yt.jpg", (W, H)), (rid + ".cover_ig.jpg", (W, H)), (rid + ".cover_ig_grid.jpg", (W, 1350))):
+        p = os.path.join(d, n)
+        try:
+            if os.path.getsize(p) < 5000 or Image.open(p).size != size: return ["no_thumb"]
+        except Exception: return ["no_thumb"]
+    return []
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--id", required=True); ap.add_argument("--pkg", required=True); ap.add_argument("--t", type=float)
