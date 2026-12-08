@@ -21,6 +21,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 dec() { "${OSSL[@]}" -d -in "$1" | tar -C "$2" --no-same-owner -xf -; }
 # automatic QA (black / loop / caption sync / memes): never breaks the render, public line = codes only
 qa() {
+  case "$REEL" in g30*|G30*) [ -f "$W/pkg/reels/$REEL.hooks.json" ] && timeout 300 python3 "$HERE/g30_cover.py" --id "$REEL" --pkg "$W/pkg" --hooks-json "$W/pkg/reels/$REEL.hooks.json" >/dev/null 2>&1 || true ;; esac
   timeout 1500 python3 "$HERE/qa_media.py" --id "$REEL" --pkg "$W/pkg" >"$W/pkg/qa.log" 2>&1 || true
   grep -E '^QA (PASS|FAIL) [A-Za-z0-9_-]+( codes=[a-z_,]+)?( warn=[a-z_,]+)?$' "$W/pkg/qa.line" 2>/dev/null || echo "QA PASS $REEL warn=qa_error"
   rm -f "$W/pkg/qa.line"

@@ -74,6 +74,26 @@ class Media(unittest.TestCase):
         self.assertEqual(res["status"], "PASS"); self.assertEqual(res["checks"]["sync"]["matched"], 10)
         self.assertEqual([m["i"] for m in res["checks"]["memes"]], [0]); self.assertEqual(Q.public_line(res), "QA PASS y1-aud warn=meme_cut")
 
+class G30(unittest.TestCase):
+    def _reel(self, hook, dark=False):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "reels")); m = os.path.join(d, "reels", "g30x.mp4")
+        vf = "drawbox=x=100:y=330:w=880:h=120:color=white@1:t=fill,drawbox=x=60:y=300:w=960:h=40:color=black@1:t=fill,drawbox=x=60:y=450:w=960:h=40:color=black@1:t=fill" if hook else "null"
+        if dark: vf = "eq=brightness=-0.9"
+        ff("-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=10:d=3", "-f", "lavfi", "-i", "sine=f=300:d=3", "-vf", vf, "-shortest", "-pix_fmt", "yuv420p", m); return d
+    def test_hook_frame_passes_first_frame(self):
+        d = self._reel(True); self.assertEqual(Q.check_g30_first_frame(os.path.join(d, "reels", "g30x.mp4")), [])
+    def test_dark_and_no_hook_fail(self):
+        d = self._reel(False, dark=True); c = Q.check_g30_first_frame(os.path.join(d, "reels", "g30x.mp4"))
+        self.assertIn("first_frame_dark", c); self.assertIn("no_hook", c)
+    def test_g30_needs_thumbs_then_cover_tool_satisfies_qa(self):
+        import g30_cover as C
+        d = self._reel(True); res = Q.qa("g30x", d); self.assertIn("no_thumb", res["codes"]); self.assertEqual(res["status"], "FAIL")
+        C.run("g30x", d, 1.0, {"yt": ("هوك يوتيوب", "يوتيوب"), "ig": ("هوك انستا الاول", "انستا")})
+        res = Q.qa("g30x", d); self.assertNotIn("no_thumb", res["codes"]); self.assertEqual(Q.thumb_codes(os.path.join(d, "reels"), "g30x"), [])
+    def test_non_g30_ids_are_not_gated(self):
+        d = self._reel(False); res = Q.qa("rG1", d); shutil.copy(os.path.join(d, "reels", "g30x.mp4"), os.path.join(d, "reels", "rG1.mp4"))
+        res = Q.qa("rG1", d); self.assertNotIn("no_thumb", res["codes"])
+
 class Sync(unittest.TestCase):
     def test_normalise_arabic(self):
         self.assertEqual(Q.norm_ar("إِسْتَراحَة"), Q.norm_ar("استراحه")); self.assertEqual(Q.norm_ar("مشى"), Q.norm_ar("مشي"))

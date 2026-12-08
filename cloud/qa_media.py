@@ -5,6 +5,7 @@
 
 Checks: black (blackdetect), loop (repeated/frozen frames, dHash), no_video/short/no_audio (hard), sync (captions vs faster-whisper words: WARN only),
 memes (YouTube -aud: meme visible shorter than its clip, warn only).
+G30 (id starts with g30, or --g30): first_frame_dark / first_frame_missing / no_hook (frame 0) and no_thumb (thumb_yt, cover_ig 1080x1920, cover_ig_grid 1080x1350) are hard FAILs.
 Writes <pkg>/qa.json + <pkg>/{reels|yt}/<id>.qa.json (encrypted with the outputs) and <pkg>/qa.line,
 the ONLY public text: "QA PASS <id>" / "QA FAIL <id> codes=a,b" (+ " warn=x"). Never prints captions or transcript text.
 """
@@ -117,6 +118,39 @@ def find_loops(h, fps=FPS, fr=None):
 def check_loop(mp4):
     fr = frames(mp4); return find_loops(dhash(fr), fr=fr)
 
+# ---------------- b2) G30 first frame / hook / thumbnail ----------------
+FF_LUM_MIN = 45.0; FF_STD_MIN = 18.0; HOOK_WHITE_MIN = 0.015; HOOK_BLACK_MIN = 0.03; HOOK_BAND = (0.14, 0.30)   # hook sits y~360 of 1920
+
+def first_frame(mp4, t=0.0):
+    import numpy as np
+    r = run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.2f}", "-i", mp4, "-frames:v", "1", "-vf", "scale=270:480", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], timeout=60)
+    a = np.frombuffer(r.stdout, np.uint8)
+    return a.reshape(480, 270, 3) if a.size == 480 * 270 * 3 else None
+
+def frame_codes(a):
+    """frame 0 must be a real picture (not black/fade/logo-flat) with a heavy-stroked white hook in the hook band"""
+    import numpy as np
+    if a is None: return ["first_frame_missing"]
+    g = a.astype(np.float32).mean(axis=2); out = []
+    if g.mean() < FF_LUM_MIN or g.std() < FF_STD_MIN: out.append("first_frame_dark")
+    b = a[int(HOOK_BAND[0] * 480):int(HOOK_BAND[1] * 480)].astype(np.float32); gb = b.mean(axis=2)
+    if not ((gb > 235).mean() >= HOOK_WHITE_MIN and (gb < 25).mean() >= HOOK_BLACK_MIN): out.append("no_hook")
+    return out
+
+def check_g30_first_frame(mp4):
+    return frame_codes(first_frame(mp4))
+
+def thumb_codes(d, rid):
+    """thumbnail (YouTube) + cover (IG) must be exported at 1080x1920 (plus the 1080x1350 grid preview)"""
+    from PIL import Image
+    out = []
+    for n, size in ((rid + ".thumb_yt.jpg", (1080, 1920)), (rid + ".cover_ig.jpg", (1080, 1920)), (rid + ".cover_ig_grid.jpg", (1080, 1350))):
+        p = os.path.join(d, n)
+        try:
+            if os.path.getsize(p) < 5000 or Image.open(p).size != size: out.append("no_thumb"); break
+        except Exception: out.append("no_thumb"); break
+    return out
+
 # ---------------- c) sync ----------------
 _DIAC = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭـ]")
 def norm_ar(w):
@@ -193,9 +227,10 @@ def meme_cuts(lay):
     return out
 
 # ---------------- driver ----------------
-def qa(rid, pkg, whisper=None):
+def qa(rid, pkg, whisper=None, g30=None):
     """whisper(media, tmp) -> (words, secs) seam for tests"""
     whisper = whisper or whisper_words
+    g30 = rid.lower().startswith("g30") if g30 is None else g30   # G30 episodes: first-frame + hook + thumbnail checks are hard FAIL
     res = {"id": rid, "checks": {}, "codes": [], "warn": [], "errors": []}
     yt = os.path.isdir(os.path.join(pkg, "yt")) and not os.path.isfile(os.path.join(pkg, "reels", rid + ".mp4"))
     d = os.path.join(pkg, "yt" if yt else "reels")
@@ -213,6 +248,11 @@ def qa(rid, pkg, whisper=None):
             lo = check_loop(mp4); res["checks"]["loop"] = lo
             if lo: res["codes"].append("loop")
         guard("black", b); guard("loop", lp)
+        if g30:
+            def g3():
+                for c in check_g30_first_frame(mp4) + thumb_codes(d, rid):
+                    if c not in res["codes"]: res["codes"].append(c)
+            guard("g30", g3)
         if not yt:
             def fin(): res["codes"] += [c for c in final_codes(mp4) if c not in res["codes"]]
             guard("final", fin)
@@ -257,8 +297,8 @@ def write(res, pkg):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["--whisper"]: _whisper_main(argv[1], argv[2]); return 0
-    ap = argparse.ArgumentParser(); ap.add_argument("--id", required=True); ap.add_argument("--pkg", required=True); a = ap.parse_args(argv)
-    try: res = qa(a.id, a.pkg)
+    ap = argparse.ArgumentParser(); ap.add_argument("--id", required=True); ap.add_argument("--pkg", required=True); ap.add_argument("--g30", action="store_true"); a = ap.parse_args(argv)
+    try: res = qa(a.id, a.pkg, g30=True if a.g30 else None)
     except Exception as e: res = {"id": a.id, "checks": {}, "codes": [], "warn": ["qa_error"], "errors": [f"{type(e).__name__}: {str(e)[:200]}"], "status": "PASS"}
     write(res, a.pkg)
     return 0
