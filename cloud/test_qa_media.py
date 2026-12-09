@@ -107,3 +107,25 @@ class Sync(unittest.TestCase):
         st = Q.sync_stats(caps, heard); self.assertLess(abs(st["median"]), 0.15); self.assertTrue(Q.sync_fail(st))
 
 if __name__ == "__main__": unittest.main()
+
+
+class Avatar(unittest.TestCase):
+    """G30 avatar placement codes from the g30_avatar.py report (pure, no media)"""
+    ok = dict(status="ok", pop_in_s=0.6, first_visible_frame=18, bbox=[95, 800, 500, 1300],
+              pose_bbox={"idle": [120, 820, 420, 1300], "point_right": [110, 800, 515, 1300]})
+    def rep(self, **k): r = json.loads(json.dumps(self.ok)); r.update(k); return r
+    def test_good_placement_passes(self): self.assertEqual(Q.avatar_codes(self.ok), ([], []))
+    def test_skipped_report_has_no_codes(self): self.assertEqual(Q.avatar_codes({"status": "skipped"}), ([], []))
+    def test_frame0(self): self.assertIn("avatar_frame0", Q.avatar_codes(self.rep(first_visible_frame=0))[0])
+    def test_safe_zone(self): self.assertIn("avatar_safe_zone", Q.avatar_codes(self.rep(bbox=[10, 800, 500, 1300]))[0])
+    def test_over_captions(self): self.assertIn("avatar_over_text", Q.avatar_codes(self.rep(bbox=[95, 800, 500, 1340]))[0])
+    def test_over_hook(self): self.assertIn("avatar_over_text", Q.avatar_codes(self.rep(bbox=[95, 380, 500, 1300]))[0])
+    def test_center_warn_only_for_non_pointing(self):
+        c, w = Q.avatar_codes(self.rep(pose_bbox={"idle": [120, 820, 600, 1300]})); self.assertEqual(c, []); self.assertIn("avatar_center", w)
+        self.assertEqual(Q.avatar_codes(self.rep(pose_bbox={"hype": [120, 700, 560, 1300]}))[1], [])
+    def test_qa_reads_report(self):
+        d = tempfile.mkdtemp()
+        try:
+            json.dump(self.rep(first_visible_frame=0), open(os.path.join(d, "g30x.avatar.json"), "w"))
+            self.assertIn("avatar_frame0", Q.check_avatar(d, "g30x")[0]); self.assertEqual(Q.check_avatar(d, "none"), ([], []))
+        finally: shutil.rmtree(d, ignore_errors=True)

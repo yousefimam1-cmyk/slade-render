@@ -1,0 +1,122 @@
+{
+  "shape_key_object": "Slade_Face",
+  "armature": "Slade_Rig",
+  "note": "keys: shape key values 0..1. head: [pitch(+up), yaw(+char left), roll] degrees -> head bone rotation_euler = (-pitch, yaw, roll). eyes: [yaw, pitch(+up)] -> eye_L/eye_R rotation_euler = (-pitch, yaw, 0). All deform bones are upright: X=pitch, Y=yaw, Z=roll.",
+  "expressions": {
+    "neutral": {
+      "keys": {},
+      "head": [
+        3,
+        0,
+        -2
+      ],
+      "eyes": [
+        0,
+        0
+      ]
+    },
+    "happy": {
+      "keys": {
+        "eyes_happy": 1.0,
+        "brow_up_L": 0.5,
+        "brow_up_R": 0.5,
+        "mouth_B": 0.9
+      },
+      "head": [
+        6,
+        0,
+        -7
+      ],
+      "eyes": [
+        0,
+        0
+      ]
+    },
+    "hype": {
+      "keys": {
+        "eyes_wide": 1.0,
+        "brow_up_L": 1.0,
+        "brow_up_R": 1.0,
+        "mouth_C": 1.0
+      },
+      "head": [
+        12,
+        0,
+        8
+      ],
+      "eyes": [
+        0,
+        2
+      ]
+    },
+    "shock": {
+      "keys": {
+        "eyes_wide": 1.0,
+        "brow_up_L": 1.0,
+        "brow_up_R": 1.0,
+        "brow_sad": 0.3,
+        "mouth_D": 1.0
+      },
+      "head": [
+        -6,
+        0,
+        0
+      ],
+      "eyes": [
+        0,
+        0
+      ]
+    },
+    "smug": {
+      "keys": {
+        "eyes_half": 1.0,
+        "brow_up_L": 1.0,
+        "brow_down_R": 0.9,
+        "mouth_E": 0.3
+      },
+      "head": [
+        7,
+        -10,
+        9
+      ],
+      "eyes": [
+        -8,
+        0
+      ]
+    },
+    "sad": {
+      "keys": {
+        "brow_sad": 1.0,
+        "eyes_half": 0.5,
+        "mouth_B": 0.3
+      },
+      "head": [
+        -12,
+        0,
+        -6
+      ],
+      "eyes": [
+        0,
+        -8
+      ]
+    },
+    "angry": {
+      "keys": {
+        "brow_angry": 1.0,
+        "brow_down_L": 0.4,
+        "brow_down_R": 0.4,
+        "eyes_half": 0.55,
+        "mouth_E": 1.0
+      },
+      "head": [
+        -9,
+        0,
+        0
+      ],
+      "eyes": [
+        0,
+        2
+      ]
+    }
+  }
+}

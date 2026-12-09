@@ -97,3 +97,14 @@ Slade Hub's "New stream" tab runs `pc/NEW_STREAM.bat` (`new_stream.py`): extract
   from the runner to Social Lamma (`cloud/handoff.py`, media upload only). `render-<id>` then holds sidecars + qa/thumb/preview + `<id>.handoff.json`
   (media id), encrypted; the video is in `full-<id>` (1 day), fetched only with `--full`. No secret / QA FAIL / error -> the old package.
 - Tests: `python3 -m unittest cloud/test_speed.py`, `python3 tests/test_speed_pc.py`, dry run vs fake services `python3 tests/speed_e2e.py /tmp/e2e pc`.
+
+## G30 avatar (Slade 3D VTuber)
+
+`g30*` episodes get the Slade VTuber lower-left (figure about 420 px tall, x about 90-520, bottom y about 1300, hidden on frame 0, pops in at 0.6 s), lip-synced to the episode voiceover and pointing at the gameplay on what/places, hype on punch, finger point on cta.
+
+- Code: `slade3d/` (`build_slade.py` rebuilds `slade.blend`; `animate.py`, `poses.json`, `expressions.json`) + `cloud/g30_avatar.py`.
+- Runner: `cloud/avatar_setup.sh` installs bpy 5.3.1 (Python 3.13 venv, cached) + Mesa GL; EEVEE renders on the CPU (llvmpipe).
+- Bundle inputs (PC side): `bundle/avatar/vo.wav` (the episode voiceover before the tempo change), `bundle/avatar/script.json` (line roles), `bundle/avatar/qa.json` (caption line times + voice tempo). Missing inputs -> `AVATAR SKIP reason=no_inputs`, the episode is unchanged.
+- Off: workflow input `avatar=0`, a `bundle/avatar/off` file, or `g30_avatar.py --no-avatar`.
+- QA (`qa_media.py`, hard FAIL): `avatar_frame0`, `avatar_safe_zone`, `avatar_over_text` (captions, timer, hook, @handle); WARN `avatar_center`.
+- Test: `bash cloud/test_avatar_e2e.sh <python-with-bpy> 320` (workflow `avatar-selftest` runs it on PRs that touch the avatar).

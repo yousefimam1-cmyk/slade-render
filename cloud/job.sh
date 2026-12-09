@@ -27,6 +27,29 @@ qa() {
   rm -f "$W/pkg/qa.line"
 }
 
+# G30 avatar: the Slade 3D VTuber (slade3d/ + g30_avatar.py) goes onto the finished episode BEFORE QA (QA checks its placement).
+# Inputs from the bundle: bundle/avatar/{vo.wav,script.json,qa.json}. Off with workflow input avatar=0 (env AVATAR=0) or bundle/avatar/off.
+# Never breaks the render: on any error the episode stays as rendered and the public line says AVATAR FAIL.
+avatar() {
+  case "$REEL" in g30*|G30*) ;; *) return 0 ;; esac
+  local mp4="$W/pkg/reels/$REEL.mp4" A="$W/bundle/avatar"
+  [ -f "$mp4" ] || return 0
+  case "$(printf '%s' "${AVATAR:-1}" | tr 'A-Z' 'a-z')" in 0|false|off|no|n) python3 "$HERE/g30_avatar.py" --mp4 "$mp4" --work "$W/av" --no-avatar >/dev/null 2>&1 || true; echo "AVATAR SKIP $REEL reason=flag"; return 0 ;; esac
+  if [ -f "$A/off" ]; then python3 "$HERE/g30_avatar.py" --mp4 "$mp4" --work "$W/av" --no-avatar >/dev/null 2>&1 || true; echo "AVATAR SKIP $REEL reason=flag"; return 0; fi
+  [ -f "$A/vo.wav" ] && [ -f "$A/script.json" ] && [ -f "$A/qa.json" ] || { echo "AVATAR SKIP $REEL reason=no_inputs"; return 0; }
+  [ -n "${SLADE_PY:-}" ] || { echo "AVATAR SKIP $REEL reason=no_bpy"; return 0; }
+  echo "STEP avatar" >>"$LOG"
+  if timeout 5400 python3 "$HERE/g30_avatar.py" --mp4 "$mp4" --vo "$A/vo.wav" --script "$A/script.json" --qa "$A/qa.json" \
+       --work "$W/av" --py "$SLADE_PY" --preset "$RF_PRESET" --crf "$RF_CRF" >>"$LOG" 2>&1; then
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("AVATAR OK %s frames=%d secs=%d" % (sys.argv[2], r.get("frames", 0), r.get("total_s", 0)))' \
+      "$W/pkg/reels/$REEL.avatar.json" "$REEL" 2>/dev/null || echo "AVATAR OK $REEL"
+    [ -f "$W/av/animate.log" ] && cp "$W/av/animate.log" "$W/pkg/reels/$REEL.avatar.log" || true
+  else
+    echo "AVATAR FAIL $REEL"; rm -f "$W/pkg/reels/$REEL.avatar.json"
+  fi
+  rm -rf "$W/av"
+}
+
 # reels and YouTube parts: same quality-targeted final encode (runner CPU is free, the user's bandwidth is not)
 export YT_PRESET="${YT_PRESET:-slow}" YT_CRF="${YT_CRF:-22}" RF_PRESET="${RF_PRESET:-slow}" RF_CRF="${RF_CRF:-22}"
 PUB_RE='^(HANDOFF (OK|FAIL|SKIP) [A-Za-z0-9_-]+( parts=[0-9]+| code=[a-z0-9_]+| reason=[a-z_]+)|PREVIEWS [A-Za-z0-9_-]+ ok=[0-9]|MEDIA [0-9]+ files from cache|MEDIA FAIL code=[a-z_]+)$'
@@ -82,6 +105,7 @@ for f in "$W/render/reels/$REEL".mp4 "$W/render/reels/$REEL".caption.txt "$W/ren
   [ -f "$f" ] && cp "$f" "$W/pkg/reels/"
 done
 [ -f "$W/pkg/reels/$REEL.mp4" ] || { [ $rc -ne 0 ] || rc=1; echo "no video produced (full log is in the encrypted output)"; }
+[ $rc -eq 0 ] && avatar
 QAL="$(qa)"; echo "$QAL"
 # direct hand-off only for a good render (QA FAIL stays on the PC for review, as today)
 if [ $rc -eq 0 ] && [[ "$QAL" == "QA PASS "* ]]; then hand "$W/pkg" "$REEL" "$W/pkg/reels/$REEL.mp4" || true; fi
