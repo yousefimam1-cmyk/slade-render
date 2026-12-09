@@ -6,7 +6,7 @@
 Checks: black (blackdetect), loop (repeated/frozen frames, dHash), no_video/short/no_audio (hard), sync (captions vs faster-whisper words: WARN only),
 memes (YouTube -aud: meme visible shorter than its clip, warn only).
 G30 (id starts with g30, or --g30): first_frame_dark / first_frame_missing / no_hook (frame 0) and no_thumb (thumb_yt, cover_ig 1080x1920, cover_ig_grid 1080x1350) are hard FAILs.
-G30 avatar (reels/<id>.avatar.json from g30_avatar.py, status ok): avatar_frame0 (visible on frame 0), avatar_safe_zone (outside x 90-990 / y 260-1660)
+G30 avatar (reels/<id>.avatar.json from g30_avatar.py, status ok): avatar_frame0 (visible on frame 0), avatar_safe_zone (outside x 22-990 / y 260-1660; x 22 = inside the 18 px border)
 and avatar_over_text (over the caption band, timer, hook or @handle) are hard FAILs; avatar_center (a non-pointing pose reaches past x 520) is a WARN.
 Writes <pkg>/qa.json + <pkg>/{reels|yt}/<id>.qa.json (encrypted with the outputs) and <pkg>/qa.line,
 the ONLY public text: "QA PASS <id>" / "QA FAIL <id> codes=a,b" (+ " warn=x"). Never prints captions or transcript text.
@@ -154,7 +154,7 @@ def thumb_codes(d, rid):
     return out
 
 # ---------------- b3) G30 avatar placement ----------------
-AV_SAFE = (90, 260, 990, 1660)                               # cross-platform safe zone (x0, y0, x1, y1) on 1080x1920
+AV_SAFE = (22, 260, 990, 1660)                               # avatar zone (x0, y0, x1, y1) on 1080x1920: left = inside the 18 px G30 border (owner: hug the border), top/right/bottom = safe zone
 AV_TEXT = {"captions": (140, 1316, 940, 1400), "timer": (380, 200, 700, 300), "hook": (0, 300, 1080, 430), "handle": (380, 150, 700, 200)}
 AV_CENTER_X = 520; AV_POINT_POSES = ("point_right", "point_up", "point_left", "hype")
 

@@ -117,7 +117,7 @@ class Avatar(unittest.TestCase):
     def test_good_placement_passes(self): self.assertEqual(Q.avatar_codes(self.ok), ([], []))
     def test_skipped_report_has_no_codes(self): self.assertEqual(Q.avatar_codes({"status": "skipped"}), ([], []))
     def test_frame0(self): self.assertIn("avatar_frame0", Q.avatar_codes(self.rep(first_visible_frame=0))[0])
-    def test_safe_zone(self): self.assertIn("avatar_safe_zone", Q.avatar_codes(self.rep(bbox=[40, 800, 500, 1300]))[0])
+    def test_safe_zone(self): self.assertIn("avatar_safe_zone", Q.avatar_codes(self.rep(bbox=[10, 800, 500, 1300]))[0])
     def test_over_captions(self): self.assertIn("avatar_over_text", Q.avatar_codes(self.rep(bbox=[95, 800, 500, 1340]))[0])
     def test_over_hook(self): self.assertIn("avatar_over_text", Q.avatar_codes(self.rep(bbox=[95, 380, 500, 1300]))[0])
     def test_center_warn_only_for_non_pointing(self):

@@ -364,7 +364,7 @@ def ensure_camera_light(bpy, arm):
         l = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); l.data.energy = 3
         l.rotation_euler = (math.radians(50), 0, math.radians(30)); sc.collection.objects.link(l)
 
-def render(blend, sol, outdir, fmt, limit=None, samples=16, engine_override=None, start=1, twos=None):
+def render(blend, sol, outdir, fmt, limit=None, samples=16, engine_override=None, start=1, twos=None, border=None):
     import bpy
     bpy.ops.wm.open_mainfile(filepath=blend)
     sc = bpy.context.scene
@@ -384,6 +384,9 @@ def render(blend, sol, outdir, fmt, limit=None, samples=16, engine_override=None
             except Exception: pass
     sc.render.resolution_x = sc.render.resolution_y = RES; sc.render.resolution_percentage = 100
     sc.render.fps = FPS; sc.render.film_transparent = True
+    if border:            # render only this region (fractions x0,y0,x1,y1 from the bottom-left); the frame keeps its full size
+        sc.render.use_border = True; sc.render.use_crop_to_border = False
+        sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = border
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"
     sc.render.image_settings.compression = 15
     os.makedirs(outdir, exist_ok=True); times = []
@@ -415,6 +418,7 @@ def main():
     ap.add_argument("--out", default="out_frames"); ap.add_argument("--fmt", default="png", choices=["png", "webm", "prores"])
     ap.add_argument("--rhubarb", action="store_true"); ap.add_argument("--side", type=float, default=1.0)
     ap.add_argument("--samples", type=int, default=8); ap.add_argument("--engine", default="eevee", choices=["eevee", "cycles"]); ap.add_argument("--limit", type=int); ap.add_argument("--start", type=int, default=1, help="first frame to render (resume)")
+    ap.add_argument("--border", help="render region x0,y0,x1,y1 as fractions (y from the bottom), e.g. 0.14,0,0.98,0.96")
     ap.add_argument("--twos", type=float, help="render the body on 2s; re-render in-betweens whose mouth keys change more than this (e.g. 0.2)")
     ap.add_argument("--curves", help="also dump solved curves JSON"); ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--pose", help='pose track JSON [{"t": 0.0, "pose": "point_left"}]; default: derived from --expr roles')
@@ -437,7 +441,8 @@ def main():
         json.dump(dict(n=sol["n"], shape={k: v.tolist() for k, v in sol["shape"].items()},
                        bone={k: v.tolist() for k, v in sol["bone"].items()}, meta=sol["meta"]), open(a.curves, "w"))
     if a.no_render: return
-    eng, times = render(a.blend, sol, a.out, a.fmt, a.limit, a.samples, a.engine, a.start, a.twos)
+    eng, times = render(a.blend, sol, a.out, a.fmt, a.limit, a.samples, a.engine, a.start, a.twos,
+                        [float(x) for x in a.border.split(',')] if a.border else None)
     print(f"engine={eng} frames={len(times)} mean_s={np.mean(times):.3f}")
     json.dump(times, open(os.path.join(a.out, "render_times.json"), "w"))
     if a.fmt != "png": encode(a.out, a.fmt, os.path.join(a.out, "slade." + ("webm" if a.fmt == "webm" else "mov")))

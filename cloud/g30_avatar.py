@@ -8,8 +8,9 @@
   qa.json voice.tempo (the episode audio is the sped-up VO), so the mouth follows the episode audio.
 - Poses toward the gameplay (he stands lower-left): what -> point_right, places -> point_up, funny -> present, punch -> hype,
   cta -> finger_point_cam, others idle. Body turned 12 deg toward the centre.
-- Render: EEVEE, transparent, RES x RES, body on 2s with in-betweens re-rendered when the mouth changes (animate.py --twos).
-- Composite: avatar square scaled to SQ px (figure ~420 px tall), torso bottom at y BOTTOM, soft dark halo + drop shadow +
+- Render: EEVEE, transparent, 1134 x 1134 (2x the 567 px display square, lanczos down = supersampled AA), 2 samples, only the
+  figure region (--border), body on 2s with in-betweens re-rendered when the mouth changes (animate.py --twos).
+- Composite: avatar square scaled to SQ px (figure ~420 px tall), left edge against the 18 px border (x ~24), torso bottom y ~1298, soft dark halo + drop shadow +
   3 px dark outline, hidden on frame 0, pops in (easeOutBack) at POP_S. The original audio is copied untouched.
 - Report (QA input): pop_in_s, first_visible_frame, union bbox of the opaque avatar over all frames, per-pose boxes, render_s.
 --no-avatar: copies nothing, writes a report with status "skipped" and exits 0.
@@ -21,7 +22,7 @@ SLADE = os.path.join(os.path.dirname(HERE), "slade3d")
 FPS = 30
 # placement on 1080x1920 (v5): figure ~420 px tall, lower-left inside the cross-platform safe zone (x 90-990, y 260-1660)
 SQ = 567                  # rendered square scaled to SQ x SQ (figure fills ~74 % of the square)
-X0, Y0 = -50, 768          # top-left of the avatar square; torso bottom lands at y ~1298, left edge of any pose >= x 100
+X0, Y0 = -123, 768         # top-left of the avatar square: figure hugs the 18 px orange border (left edge ~x 24), torso bottom y ~1298
 PAD = 60
 POP_S = 0.6
 ROLE_POSE = dict(what="point_right", places="point_up", funny="present", punch="hype", cta="finger_point_cam")
@@ -54,7 +55,7 @@ def tracks(script, qa):
 def back(x, c=0.8):
     x = min(max(x, 0.0), 1.0); return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 
-SAFE_X0, MAX_Y1 = 96, 1298   # clamp: a pose swing that would cross these is nudged back for those frames (eased, no pop)
+SAFE_X0, MAX_Y1 = 24, 1298   # clamp: a pose swing that would cross these is nudged back for those frames (eased, no pop)
 
 def _scaled(frames, f):
     from PIL import Image
@@ -123,7 +124,8 @@ def main(argv=None):
     ap.add_argument("--mp4", required=True); ap.add_argument("--vo"); ap.add_argument("--script"); ap.add_argument("--qa")
     ap.add_argument("--work", required=True); ap.add_argument("--out"); ap.add_argument("--report")
     ap.add_argument("--no-avatar", action="store_true"); ap.add_argument("--py", default=os.environ.get("SLADE_PY", sys.executable))
-    ap.add_argument("--res", type=int, default=640); ap.add_argument("--samples", type=int, default=1); ap.add_argument("--twos", type=float, default=0.35)
+    ap.add_argument("--res", type=int, default=1134); ap.add_argument("--samples", type=int, default=2); ap.add_argument("--twos", type=float, default=0.35)
+    ap.add_argument("--border", default="0.15,0.05,0.99,0.97", help="render region (fractions, y from the bottom); '' = whole frame")
     ap.add_argument("--blend", default=os.path.join(SLADE, "slade.blend")); ap.add_argument("--limit", type=int, help="test: render only N frames")
     ap.add_argument("--preset", default=os.environ.get("RF_PRESET", "slow")); ap.add_argument("--crf", default=os.environ.get("RF_CRF", "22"))
     a = ap.parse_args(argv)
@@ -146,6 +148,7 @@ def main(argv=None):
            "--pose", os.path.join(a.work, "pose.json"), "--poses", os.path.join(SLADE, "poses.json"), "--seed", "5", "--side", "1.0",
            "--turn", "12", "--blend", a.blend, "--out", fr, "--engine", "eevee", "--samples", str(a.samples), "--res", str(a.res)]
     if a.twos: cmd += ["--twos", str(a.twos)]
+    if a.border: cmd += ["--border", a.border]
     if a.limit: cmd += ["--limit", str(a.limit)]
     with open(os.path.join(a.work, "animate.log"), "w") as lg: run(cmd, stdout=lg, stderr=subprocess.STDOUT)
     t_render = time.time() - t0
