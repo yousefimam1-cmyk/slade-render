@@ -1,0 +1,48 @@
+name: avatar-selftest
+
+# G30 avatar end-to-end on synthetic media (no secrets): bpy + Mesa EEVEE on the runner, g30_avatar.py, avatar QA codes.
+on:
+  pull_request:
+    paths: ["slade3d/**", "cloud/g30_avatar.py", "cloud/avatar_setup.sh", "cloud/test_avatar_e2e.sh", "cloud/qa_media.py", ".github/workflows/avatar-selftest.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avatar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: pip (job side)
+        run: pip install -q numpy pillow
+      - name: ffmpeg
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+      - name: python 3.13 for bpy
+        id: py313
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          update-environment: false
+      - name: cache bpy venv
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/slade-bpy
+          key: slade-bpy-5.3.1-py313-v1
+      - name: bpy + Mesa GL
+        run: bash cloud/avatar_setup.sh "${{ steps.py313.outputs.python-path }}" | grep '^SLADE_PY=' >> "$GITHUB_ENV"
+      - name: unit tests (avatar QA)
+        run: python3 -m unittest cloud.test_qa_media.Avatar -v
+      - name: end-to-end (synthetic 6 s episode)
+        run: mkdir -p out && KEEP_OUT=out bash cloud/test_avatar_e2e.sh "$SLADE_PY" 320
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar-selftest
+          path: out/
+          retention-days: 3
+          if-no-files-found: ignore

@@ -22,6 +22,11 @@ on:
         required: false
         default: "1"
         type: string
+      avatar:
+        description: "G30: put the Slade 3D VTuber on g30* episodes (default on); 0 = --no-avatar"
+        required: false
+        default: "1"
+        type: string
 
 permissions:
   contents: read
@@ -144,6 +149,26 @@ jobs:
           sudo mkdir -p /usr/share/fonts/truetype/noto && sudo cp "$FONT_DIR/NotoColorEmoji.ttf" /usr/share/fonts/truetype/noto/
           fc-cache -f >/dev/null
 
+      # ---- G30 avatar runtime (bpy 5.3 needs Python 3.13; its own cached venv, the job's Python stays 3.12) ----
+      - name: python 3.13 for bpy (G30 avatar)
+        id: py313
+        if: startsWith(matrix.reel, 'g30') && inputs.avatar != '0'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          update-environment: false
+
+      - name: cache bpy venv (G30 avatar)
+        if: startsWith(matrix.reel, 'g30') && inputs.avatar != '0'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/slade-bpy
+          key: slade-bpy-5.3.1-py313-v1
+
+      - name: bpy + Mesa GL (G30 avatar)
+        if: startsWith(matrix.reel, 'g30') && inputs.avatar != '0'
+        run: bash cloud/avatar_setup.sh "${{ steps.py313.outputs.python-path }}" | grep '^SLADE_PY=' >> "$GITHUB_ENV"
+
       - name: download encrypted bundle
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,6 +184,7 @@ jobs:
           RENDER_KEY: ${{ secrets.RENDER_KEY }}
           SOCIAL_LAMMA_TOKEN: ${{ secrets.SOCIAL_LAMMA_TOKEN }}
           SOCIAL_DIRECT: ${{ inputs.direct || vars.SOCIAL_DIRECT || '1' }}
+          AVATAR: ${{ inputs.avatar || '1' }}
           GH_TOKEN: ${{ github.token }}
           SRC_CACHE_TAG: src-cache
           REEL: ${{ matrix.reel }}

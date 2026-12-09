@@ -6,6 +6,8 @@
 Checks: black (blackdetect), loop (repeated/frozen frames, dHash), no_video/short/no_audio (hard), sync (captions vs faster-whisper words: WARN only),
 memes (YouTube -aud: meme visible shorter than its clip, warn only).
 G30 (id starts with g30, or --g30): first_frame_dark / first_frame_missing / no_hook (frame 0) and no_thumb (thumb_yt, cover_ig 1080x1920, cover_ig_grid 1080x1350) are hard FAILs.
+G30 avatar (reels/<id>.avatar.json from g30_avatar.py, status ok): avatar_frame0 (visible on frame 0), avatar_safe_zone (outside x 90-990 / y 260-1660)
+and avatar_over_text (over the caption band, timer, hook or @handle) are hard FAILs; avatar_center (a non-pointing pose reaches past x 520) is a WARN.
 Writes <pkg>/qa.json + <pkg>/{reels|yt}/<id>.qa.json (encrypted with the outputs) and <pkg>/qa.line,
 the ONLY public text: "QA PASS <id>" / "QA FAIL <id> codes=a,b" (+ " warn=x"). Never prints captions or transcript text.
 """
@@ -151,6 +153,31 @@ def thumb_codes(d, rid):
         except Exception: out.append("no_thumb"); break
     return out
 
+# ---------------- b3) G30 avatar placement ----------------
+AV_SAFE = (90, 260, 990, 1660)                               # cross-platform safe zone (x0, y0, x1, y1) on 1080x1920
+AV_TEXT = {"captions": (140, 1316, 940, 1400), "timer": (380, 200, 700, 300), "hook": (0, 300, 1080, 430), "handle": (380, 150, 700, 200)}
+AV_CENTER_X = 520; AV_POINT_POSES = ("point_right", "point_up", "point_left", "hype")
+
+def _hit(a, b): return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+def avatar_codes(rep):
+    """-> (codes, warn) from the g30_avatar.py report"""
+    if not rep or rep.get("status") != "ok": return [], []
+    codes, warn = [], []
+    if rep.get("first_visible_frame") in (0, None) or float(rep.get("pop_in_s") or 0) <= 0: codes.append("avatar_frame0")
+    b = rep.get("bbox")
+    if b:
+        if b[0] < AV_SAFE[0] or b[1] < AV_SAFE[1] or b[2] > AV_SAFE[2] or b[3] > AV_SAFE[3]: codes.append("avatar_safe_zone")
+        if any(_hit(b, r) for r in AV_TEXT.values()): codes.append("avatar_over_text")
+    for pose, pb in (rep.get("pose_bbox") or {}).items():
+        if pb and pose not in AV_POINT_POSES and pb[2] > AV_CENTER_X: warn.append("avatar_center"); break
+    return codes, warn
+
+def check_avatar(d, rid):
+    p = os.path.join(d, rid + ".avatar.json")
+    if not os.path.isfile(p): return [], []
+    with open(p, encoding="utf-8") as f: return avatar_codes(json.load(f))
+
 # ---------------- c) sync ----------------
 _DIAC = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭـ]")
 def norm_ar(w):
@@ -253,6 +280,10 @@ def qa(rid, pkg, whisper=None, g30=None):
                 for c in check_g30_first_frame(mp4) + thumb_codes(d, rid):
                     if c not in res["codes"]: res["codes"].append(c)
             guard("g30", g3)
+            def av():
+                ac, aw = check_avatar(d, rid); res["checks"]["avatar"] = ac + aw
+                res["codes"] += [c for c in ac if c not in res["codes"]]; res["warn"] += [w for w in aw if w not in res["warn"]]
+            guard("avatar", av)
         if not yt:
             def fin(): res["codes"] += [c for c in final_codes(mp4) if c not in res["codes"]]
             guard("final", fin)

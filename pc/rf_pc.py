@@ -263,6 +263,12 @@ def cmd_bundle(a):
                 if not hit: warn.append(f"clip {cn} missing")
             json.dump(R["plan"], open(os.path.join(b, "plan.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             json.dump(dict(units=R["units"], fill=ps["fill"]), open(os.path.join(b, "units.json"), "w"), indent=1)
+            av = os.path.join(segs, "avatar", rid)          # G30 avatar inputs (cloud/g30_avatar.py): vo.wav + script.json + qa.json [+ off]
+            if rid.lower().startswith("g30") and os.path.isdir(av):
+                os.makedirs(os.path.join(b, "avatar"))
+                for n in ("vo.wav", "script.json", "qa.json", "off"):
+                    if os.path.isfile(os.path.join(av, n)): _put(os.path.join(av, n), os.path.join(b, "avatar", n))
+                if not all(os.path.isfile(os.path.join(av, n)) for n in ("vo.wav", "script.json", "qa.json")): warn.append("avatar inputs incomplete: no avatar")
             cm = cache_media(b, co[0], rid, co[1]) if co else None
             out = encrypt_tree(os.path.join(stage, rid), "bundle", os.path.join(segs, rid + ".tar.enc"))
             shutil.rmtree(os.path.join(stage, rid), ignore_errors=True)
