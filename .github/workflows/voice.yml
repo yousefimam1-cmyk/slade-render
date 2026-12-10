@@ -52,7 +52,7 @@ jobs:
           python3 -c "import json,sys;[print(x['id'],x['label']) for x in json.load(open(sys.argv[1]))['files']]" "$JOB" > "$W/list.txt"
           while read -r FID LAB; do
             echo "== $LAB"
-            python3 drive/drive_fetch.py get "$FID" "$W/src.mp4" >/dev/null 2>&1 || { echo "$LAB download_failed"; continue; }
+            python3 drive/drive_fetch.py get "$FID" "$W/src.mp4" >/dev/null 2>&1 || { echo "::notice::$LAB download_failed"; continue; }
             NA=$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$W/src.mp4" | wc -l)
             D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$W/src.mp4" | cut -d. -f1)
             T=$(( D > 900 ? 600 : D / 3 )); TR=0; BV=-999
@@ -60,10 +60,10 @@ jobs:
               MV=$(ffmpeg -nostats -ss $T -t 60 -i "$W/src.mp4" -map 0:a:$i -af volumedetect -f null - 2>&1 | sed -n 's/.*mean_volume: \(-\?[0-9.]*\) dB.*/\1/p' | head -1)
               python3 -c "import sys;sys.exit(0 if float(sys.argv[1] or -99)>-60 and float(sys.argv[1] or -99)>float(sys.argv[2]) else 1)" "${MV:-}" "$BV" && { TR=$i; BV=$MV; }
             done
-            echo "$LAB duration_s=$D audio_tracks=$NA mic=a:$TR"
+            echo "::notice::$LAB duration_s=$D audio_tracks=$NA mic=a:$TR"
             ffmpeg -v error -y -i "$W/src.mp4" -map 0:a:$TR -ac 1 -ar 16000 "$W/$LAB.16k.wav" -map 0:a:$TR -ac 1 -ar 44100 -c:a flac "$W/$LAB.44k.flac"
             rm -f "$W/src.mp4"
-            python3 cloud/voice_pick.py "$W/$LAB.16k.wav" "$W/$LAB.segs.json" 2>/dev/null | sed "s/^/$LAB /" || echo "$LAB pick_failed"
+            python3 cloud/voice_pick.py "$W/$LAB.16k.wav" "$W/$LAB.segs.json" 2>/dev/null | sed "s/^/::notice::$LAB /" || echo "::notice::$LAB pick_failed"
             rm -f "$W/$LAB.16k.wav"
           done < "$W/list.txt"
       - name: join, clean (highpass + denoise + loudness), encrypt
@@ -98,7 +98,7 @@ jobs:
               if bt > 180: break
               best += [it[4], gap]; bt += len(it[4]) / SR
           sf.write(name + "_full.raw.wav", np.concatenate(full), SR); sf.write(name + "_best3.raw.wav", np.concatenate(best), SR)
-          print("full_min", round(tot / 60, 1), "best_min", round(bt / 60, 1), "segments", len(items))
+          print("::notice::full_min", round(tot / 60, 1), "best_min", round(bt / 60, 1), "segments", len(items))
           PY
           mkdir -p out
           for k in full best3; do
