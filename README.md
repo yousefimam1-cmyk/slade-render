@@ -108,3 +108,10 @@ Slade Hub's "New stream" tab runs `pc/NEW_STREAM.bat` (`new_stream.py`): extract
 - Off: workflow input `avatar=0`, a `bundle/avatar/off` file, or `g30_avatar.py --no-avatar`.
 - QA (`qa_media.py`, hard FAIL): `avatar_frame0`, `avatar_safe_zone`, `avatar_over_text` (captions, timer, hook, @handle); WARN `avatar_center`.
 - Test: `bash cloud/test_avatar_e2e.sh <python-with-bpy> 320` (workflow `avatar-selftest` runs it on PRs that touch the avatar).
+
+## 3D Slade loops (fast, no Blender)
+
+- `slade3d/loops/`: 1140 transparent frames, `<gesture>_<mouth>_<frame>.webp`. Gestures: idle, point, present, cam, hype, shock (4 s each, all start and end in the same pose). Mouths: A closed, B small (idle only), C wide, D round.
+- `slade3d/host.py vo.wav vo.json <seconds> out.mov`: lip-syncs him to a voiceover, picks gestures from the words. Needs numpy, opencv, ffmpeg.
+- Horizontal video: `ffmpeg -i video.mp4 -i out.mov -filter_complex "[0:v][1:v]overlay=1408:570:eof_action=pass" -c:a copy final.mp4`
+- `slade3d/render_loops.py`: rebuilds the loops with Blender.
