@@ -2,14 +2,29 @@
 "mode": "cut",
 "items": [
 {
-"key": "Record_2026-10-14-23-08-42_vertical",
-"fid": "1ceoGrBt6KqdhgAMkeunDiMTDmesoSkGc",
-"mb": 2269,
+"key": "FixForce__2026-09-06__19-49-32",
+"fid": "1X-jhSp1fyi2uPsN9FIDzGlSGfvoa1g68",
+"mb": 714,
 "cuts": [
 [
-"l_oc4",
-545,
-70
+"h_ff1",
+14,
+75
+],
+[
+"h_ffbat",
+86,
+75
+],
+[
+"h_ffnose",
+164,
+75
+],
+[
+"h_ffbomb",
+226,
+72
 ]
 ]
 }
