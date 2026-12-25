@@ -1,51 +1,21 @@
 {
 "mode": "cut",
-"tr_only": true,
+"tr_only": false,
 "items": [
 {
-"key": "Record_2026-09-18-02-48-44",
-"fid": "1HdJjyi9IRweCPIzQvkk0J0ITQkBahUPx",
-"mb": 1540,
+"key": "DESK__2026-08-13__00-35-03",
+"fid": "10cYTMLIvT3An89n2s-u6KI50dEbBbrum",
+"mb": 450,
 "cuts": [
 [
-"l_fc1",
-940,
-40
+"f_g1a",
+262,
+6
 ],
 [
-"l_fc2",
-980,
-40
-],
-[
-"l_fc3",
-1020,
-40
-],
-[
-"l_fc4",
-1060,
-40
-],
-[
-"l_fc5",
-1098,
-40
-],
-[
-"l_fd1",
-1255,
-40
-],
-[
-"l_fd2",
-1380,
-40
-],
-[
-"l_fd3",
-1420,
-42
+"f_g1b",
+272,
+6
 ]
 ]
 }
