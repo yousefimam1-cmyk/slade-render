@@ -29,6 +29,17 @@ if mode=='scan':
     with tarfile.open('x.tar','w') as t: t.add('w',arcname=K)
     D.seal('x.tar',f'out/scan-{K}.sealed')
 else:
+    from faster_whisper import WhisperModel
+    m=WhisperModel('large-v3',device='cpu',compute_type='int8',cpu_threads=4)
+    PR='ستريم جيمنج بالمصري. Slade, ميشو, ميزور, فادي, بوب.'
     for cid,ss,d in it['cuts']:
-        sh('ffmpeg','-v','error','-y','-ss',str(ss),'-t',str(d),'-i','src.mp4','-map','0:v:0','-map','0:a','-vf',"scale='min(1920,iw)':-2",'-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','14M','-bufsize','28M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',f'{cid}.mp4')
-        D.seal(f'{cid}.mp4',f'out/cut-{cid}.sealed')
+        if not P.get('tr_only'):
+            sh('ffmpeg','-v','error','-y','-ss',str(ss),'-t',str(d),'-i','src.mp4','-map','0:v:0','-map','0:a','-vf',"scale='min(1920,iw)':-2",'-c:v','libx264','-preset','veryfast','-crf','19','-maxrate','14M','-bufsize','28M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',f'{cid}.mp4')
+            D.seal(f'{cid}.mp4',f'out/cut-{cid}.sealed')
+        res={}
+        for t in range(na):
+            a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',str(ss),'-t',str(d),'-i','src.mp4','-map',f'0:a:{t}','-ac','1','-ar','16000','-f','s16le','-'],capture_output=True).stdout,np.int16).astype(np.float32)/32768
+            if len(a)<8000 or float(np.sqrt((a**2).mean()))<1e-4: continue
+            g,_=m.transcribe(a,language='ar',word_timestamps=True,vad_filter=True,beam_size=5,condition_on_previous_text=False,initial_prompt=PR)
+            res[t]=[dict(s=round(x.start,2),e=round(x.end,2),t=x.text.strip(),p=round(x.avg_logprob,2),w=[[round(w.start,2),round(w.end,2),w.word,round(w.probability,2)] for w in x.words or []]) for x in g]
+        json.dump(res,open('tr.json','w'),ensure_ascii=False); D.seal('tr.json',f'out/tr-{cid}.sealed')
