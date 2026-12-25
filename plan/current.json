@@ -2,19 +2,100 @@
 "mode": "cut",
 "items": [
 {
-"key": "FC26__2026-08-15__08-39-53",
-"fid": "13hFa_9VhoujlLLvzyrNrZlVAm7HZYSlB",
-"mb": 670,
+"key": "Record_2026-09-18-02-48-44",
+"fid": "1HdJjyi9IRweCPIzQvkk0J0ITQkBahUPx",
+"mb": 1540,
 "cuts": [
 [
-"f_c1",
-0,
+"l_fca1",
+940,
+75
+],
+[
+"l_fca2",
+1015,
+75
+],
+[
+"l_fca3",
+1085,
 60
 ],
 [
-"f_c2",
-58,
+"l_fcb1",
+1255,
+75
+],
+[
+"l_fcb2",
+1330,
+75
+],
+[
+"l_fcb3",
+1400,
+75
+]
+]
+},
+{
+"key": "Record_2026-08-16-01-38-28",
+"fid": "1jNGXe__C26D8MCeiFBp5EmBhP_brprh-",
+"mb": 1294,
+"cuts": [
+[
+"l_mist1",
+88,
+75
+],
+[
+"l_mist2",
+363,
+45
+],
+[
+"l_mist3",
+498,
+65
+],
+[
+"l_mist4",
+1155,
+75
+]
+]
+},
+{
+"key": "ACO__2026-08-29__07-15-44",
+"fid": "1B_25bPtoi4265dKNOlhkoVm1HWoU9nUR",
+"mb": 781,
+"cuts": [
+[
+"l_aco1",
+40,
 60
+],
+[
+"l_aco2",
+235,
+60
+]
+]
+},
+{
+"key": "LOL__2026-09-04__22-58-05",
+"fid": "1adQm1Scp6AWBERiWl1K_W13v3pM5iW1y",
+"mb": 332,
+"cuts": [
+[
+"l_lol1",
+0,
+75
+],
+[
+"l_lol2",
+60,
+70
 ]
 ]
 }
