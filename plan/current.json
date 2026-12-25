@@ -2,29 +2,49 @@
 "mode": "cut",
 "items": [
 {
-"key": "FixForce__2026-09-06__19-49-32",
-"fid": "1X-jhSp1fyi2uPsN9FIDzGlSGfvoa1g68",
-"mb": 714,
+"key": "Record_2026-09-18-02-48-44",
+"fid": "1HdJjyi9IRweCPIzQvkk0J0ITQkBahUPx",
+"mb": 1540,
 "cuts": [
 [
-"h_ff1",
-14,
-75
+"l_fc1",
+940,
+40
 ],
 [
-"h_ffbat",
-86,
-75
+"l_fc2",
+980,
+40
 ],
 [
-"h_ffnose",
-164,
-75
+"l_fc3",
+1020,
+40
 ],
 [
-"h_ffbomb",
-226,
-72
+"l_fc4",
+1060,
+40
+],
+[
+"l_fc5",
+1098,
+40
+],
+[
+"l_fd1",
+1255,
+40
+],
+[
+"l_fd2",
+1380,
+40
+],
+[
+"l_fd3",
+1420,
+42
 ]
 ]
 }
