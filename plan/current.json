@@ -3,19 +3,14 @@
 "tr_only": false,
 "items": [
 {
-"key": "slade_part5",
-"fid": "1F8YZmq71R0LLTzLZ6nGRmOdbAtB5RmUx",
-"mb": 280,
+"key": "Record_2026-09-18-02-48-44",
+"fid": "1HdJjyi9IRweCPIzQvkk0J0ITQkBahUPx",
+"mb": 1540,
 "cuts": [
 [
-"l_dga",
-715,
-70
-],
-[
-"l_dgb",
-785,
-55
+"l_fe1",
+1436,
+44
 ]
 ]
 }
