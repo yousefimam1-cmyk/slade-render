@@ -3,65 +3,103 @@
 "tr_only": false,
 "items": [
 {
-"key": "DESK__2026-08-14__23-21-52",
-"fid": "1zqFvQ7JlXsbXB0NWyjnURtnfnujrkavs",
-"mb": 153,
+"key": "Record_2026-10-14-23-08-42_vertical",
+"fid": "1ceoGrBt6KqdhgAMkeunDiMTDmesoSkGc",
+"mb": 2269,
 "cuts": [
 [
-"co_sm1",
-255,
-45
+"lg_tm1",
+3772,
+70
+],
+[
+"lg_tm2",
+3870,
+52
+],
+[
+"lg_veg",
+3394,
+50
+],
+[
+"lg_emp",
+2008,
+48
+],
+[
+"lg_sushi",
+2728,
+62
+],
+[
+"lg_tiki",
+4096,
+48
+],
+[
+"lg_scr",
+2352,
+48
+],
+[
+"lg_salm",
+2654,
+46
 ]
 ]
 },
 {
-"key": "DESK__2026-08-14__23-44-39",
-"fid": "1wUM4R1AWAEK7v4V9MdvZSGeyB0uwM9L1",
-"mb": 291,
+"key": "Record_2026-10-05-22-50-03_vertical",
+"fid": "1fbfSBZ87Jk7a7QsnwgekOJwQZ5bx8u7X",
+"mb": 2921,
 "cuts": [
 [
-"co_sm2",
-246,
-53
+"lg_vgt",
+4092,
+50
+],
+[
+"lg_tom",
+1455,
+73
+],
+[
+"lg_rank",
+408,
+62
+],
+[
+"lg_floor",
+4648,
+62
+],
+[
+"lg_pink",
+4474,
+48
 ]
 ]
 },
 {
-"key": "DESK__2026-08-15__00-09-46",
-"fid": "1aejxnVNCyzHQ3-sSme9x741k0gF_Mqdk",
-"mb": 362,
+"key": "Record_2026-08-29-01-02-31",
+"fid": "1-TD5MmMHMTx8lspNxjhbSWI-Uo1iTWUp",
+"mb": 7571,
 "cuts": [
 [
-"co_sm3",
-0,
-28
+"lg_low",
+408,
+57
 ],
 [
-"co_sm4",
-100,
-64
-]
-]
-},
-{
-"key": "FixForce__2026-09-06__19-49-32",
-"fid": "1X-jhSp1fyi2uPsN9FIDzGlSGfvoa1g68",
-"mb": 714,
-"cuts": [
-[
-"co_ff1",
-14,
-30
+"lg_elec",
+745,
+73
 ],
 [
-"co_ffnose",
-164,
-32
-],
-[
-"co_ffball",
-226,
-72
+"lg_coin",
+7060,
+52
 ]
 ]
 }
