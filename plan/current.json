@@ -3,24 +3,29 @@
 "tr_only": true,
 "items": [
 {
-"key": "SAM__2026-08-14__01-09-16",
-"fid": "1Hrf9zqIgygM01PxfXL3dIfM6Y8BhI8Vs",
-"mb": 368,
+"key": "FixForce__2026-09-06__19-49-32",
+"fid": "1X-jhSp1fyi2uPsN9FIDzGlSGfvoa1g68",
+"mb": 714,
 "cuts": [
 [
-"h_sam4",
-96,
+"h_ff1",
+14,
 75
 ],
 [
-"h_sam5",
-166,
+"h_ffbat",
+86,
 75
 ],
 [
-"h_sam6",
-224,
-74
+"h_ffnose",
+164,
+75
+],
+[
+"h_ffbomb",
+226,
+72
 ]
 ]
 }
