@@ -2,28 +2,13 @@
 "mode": "cut",
 "items": [
 {
-"key": "Record_2026-09-04-21-47-20",
-"fid": "148N2o3BlS8QYQ56fj6LgzO1Ncbr1FVLY",
-"mb": 1371,
+"key": "Record_2026-10-14-23-08-42_vertical",
+"fid": "1ceoGrBt6KqdhgAMkeunDiMTDmesoSkGc",
+"mb": 2269,
 "cuts": [
 [
-"l_fr1",
-803,
-75
-],
-[
-"l_fr2",
-926,
-75
-],
-[
-"l_fr3",
-1040,
-60
-],
-[
-"l_fr4",
-355,
+"l_oc4",
+545,
 70
 ]
 ]
