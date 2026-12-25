@@ -3,68 +3,24 @@
 "tr_only": true,
 "items": [
 {
-"key": "SAM__2026-08-14__01-51-15",
-"fid": "19FNqJAmdP58WNiP49rvkdGECnnwsxLhI",
-"mb": 234,
+"key": "SAM__2026-08-14__01-09-16",
+"fid": "1Hrf9zqIgygM01PxfXL3dIfM6Y8BhI8Vs",
+"mb": 368,
 "cuts": [
 [
-"h_sam1",
-0,
-60
-],
-[
-"h_sam2",
-130,
+"h_sam4",
+96,
 75
 ],
 [
-"h_sam3",
+"h_sam5",
+166,
+75
+],
+[
+"h_sam6",
 224,
 74
-]
-]
-},
-{
-"key": "FixForce__2026-09-06__19-44-06",
-"fid": "1xEOvNp7uyToEhXQjxBC289mhpSGH_1yj",
-"mb": 294,
-"cuts": [
-[
-"h_ffstart",
-150,
-68
-],
-[
-"h_ffend",
-255,
-44
-]
-]
-},
-{
-"key": "FixForce__2026-09-06__19-49-32",
-"fid": "1X-jhSp1fyi2uPsN9FIDzGlSGfvoa1g68",
-"mb": 714,
-"cuts": [
-[
-"h_ff1",
-14,
-75
-],
-[
-"h_ffbat",
-86,
-75
-],
-[
-"h_ffnose",
-164,
-75
-],
-[
-"h_ffbomb",
-226,
-72
 ]
 ]
 }
