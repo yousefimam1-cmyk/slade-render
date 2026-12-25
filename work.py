@@ -9,7 +9,15 @@ os.makedirs('out',exist_ok=True); os.makedirs('w',exist_ok=True)
 pr=json.loads(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration:stream=index,codec_type,width,height,r_frame_rate','-of','json','src.mp4'],capture_output=True,text=True).stdout)
 dur=float(pr['format']['duration']); na=sum(s['codec_type']=='audio' for s in pr['streams'])
 def pcm(tr): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','src.mp4','-map',f'0:a:{tr}','-ac','1','-ar','16000','-f','s16le','-'],capture_output=True).stdout,np.int16)
-if mode=='scan':
+if mode=='mic':
+    from faster_whisper import WhisperModel
+    m=WhisperModel('large-v3',device='cpu',compute_type='int8',cpu_threads=4); res={}
+    for t in (0,2):
+        a=pcm(t).astype(np.float32)/32768
+        g,_=m.transcribe(a,language='ar',word_timestamps=True,vad_filter=True,beam_size=5,condition_on_previous_text=False,initial_prompt='ستريم جيمنج بالمصري. Slade, ميشو, ميزور, فادي, بوب.')
+        res[t]=[dict(s=round(x.start,2),e=round(x.end,2),t=x.text.strip(),p=round(x.avg_logprob,2)) for x in g]
+    json.dump(res,open('mic.json','w'),ensure_ascii=False); D.seal('mic.json',f'out/mic-{K}.sealed')
+elif mode=='scan':
     loud={}
     for t in range(na):
         a=pcm(t); n=len(a)//8000; r=np.sqrt((a[:n*8000].reshape(n,8000).astype(np.float32)**2).mean(1)+1e-3); loud[t]=[round(float(x)) for x in 20*np.log10(r/32768)]
