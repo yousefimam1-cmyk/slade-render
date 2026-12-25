@@ -1,0 +1,55 @@
+name: shorts
+
+# Cuts vertical Shorts from Slade's own library videos. Same privacy rules as transcribe.yml:
+# code + plan arrive encrypted (in.enc) on a temp branch, results go back there encrypted; the one-time key is a masked dispatch input.
+# Finished clips go to the Social Lamma media library through cloud/handoff.py (media upload only, never a post).
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {description: "temp branch holding in.enc", required: true, type: string}
+      mode: {description: "scan | cut", required: true, type: string}
+      items: {description: "JSON list of source ids", required: true, type: string}
+      k: {description: "one-time key", required: true, type: string}
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        item: ${{ fromJSON(inputs.items) }}
+    name: ${{ inputs.mode }} (${{ matrix.item }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: cache whisper
+        if: inputs.mode == 'scan'
+        uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-faster-whisper-large-v3-v1}
+      - name: tools
+        run: |
+          sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
+          if [ "${{ inputs.mode }}" = scan ]; then pip install -q faster-whisper; fi
+      - name: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOCIAL_LAMMA_TOKEN: ${{ inputs.mode == 'cut' && secrets.SOCIAL_LAMMA_TOKEN || '' }}
+          TAG: ${{ inputs.tag }}
+          MODE: ${{ inputs.mode }}
+          ITEM: ${{ matrix.item }}
+        run: |
+          set -euo pipefail
+          K=$(jq -r .inputs.k "$GITHUB_EVENT_PATH"); echo "::add-mask::$K"
+          for v in "$TAG" "$MODE" "$ITEM"; do [[ "$v" =~ ^[A-Za-z0-9._-]{1,80}$ ]] || { echo "bad input"; exit 1; }; done
+          enc() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 "$@"; }
+          REPO="$GITHUB_WORKSPACE"; cd "$RUNNER_TEMP"
+          git clone -q --depth 1 -b "$TAG" "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" d
+          enc -d -pass "pass:$K" -in d/in.enc | tar xz
+          mkdir -p out; HANDOFF="$REPO/cloud/handoff.py" python3 b/shorts.py "$MODE" "$ITEM" out > full.log 2>&1 || { echo "failed"; cp full.log out/; }
+          cp full.log out/; tar cz out | enc -salt -pass "pass:$K" -out "d/$MODE-$ITEM.enc"
+          cd d; git config user.name bot; git config user.email bot@users.noreply.github.com; git add "$MODE-$ITEM.enc"; git commit -q -m "$MODE $ITEM"
+          for i in $(seq 12); do git push -q origin "HEAD:$TAG" && exit 0; git pull -q --rebase origin "$TAG"; sleep $((RANDOM % 6 + 1)); done; exit 1
