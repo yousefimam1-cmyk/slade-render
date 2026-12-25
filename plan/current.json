@@ -3,36 +3,14 @@
 "tr_only": false,
 "items": [
 {
-"key": "Record_2026-08-16-01-38-28",
-"fid": "1jNGXe__C26D8MCeiFBp5EmBhP_brprh-",
-"mb": 1294,
+"key": "SAM__2026-08-14__01-51-15",
+"fid": "19FNqJAmdP58WNiP49rvkdGECnnwsxLhI",
+"mb": 234,
 "cuts": [
 [
-"co_mi1",
-142,
-60
-],
-[
-"co_mi2",
-244,
-45
-]
-]
-},
-{
-"key": "Record_2026-09-06-18-42-13",
-"fid": "145BcpAqt2hZNbv0MLTYGWFTddOCOpI3s",
-"mb": 2563,
-"cuts": [
-[
-"co_bk1",
-574,
-30
-],
-[
-"co_bk2",
-643,
-42
+"co_sam0",
+0,
+73
 ]
 ]
 }
