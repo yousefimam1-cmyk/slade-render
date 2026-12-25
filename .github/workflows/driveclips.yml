@@ -1,0 +1,41 @@
+name: driveclips
+# Temp branch only. Slade's Drive streams -> transcript, loudness and contact sheets (scan) or short raw windows (cut).
+# Results are sealed to drive/review_pub.pem before they are pushed; the public log prints ids only.
+on:
+  push:
+    branches: [tmp-driveclips-1225]
+    paths: ["plan/current.json"]
+permissions: {contents: write}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {items: "${{ steps.p.outputs.items }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "items=$(jq -c '[.items[].key]' plan/current.json)" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy: {fail-fast: false, max-parallel: 18, matrix: {key: "${{ fromJSON(needs.plan.outputs.items) }}"}}
+    name: item (${{ matrix.key }})
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
+          pip install -q cryptography numpy faster-whisper >/dev/null 2>&1
+      - name: work
+        env:
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+          KEY: ${{ matrix.key }}
+        run: python3 work.py "$KEY" > "$RUNNER_TEMP/full.log" 2>&1 || { echo failed; tail -c 600 "$RUNNER_TEMP/full.log" | grep -oE '[A-Za-z]+Error|incomplete|openssl failed' | head -3; exit 1; }
+      - name: push sealed
+        env: {GH_TOKEN: "${{ github.token }}", KEY: "${{ matrix.key }}"}
+        run: |
+          set -e
+          git clone -q --depth 1 -b tmp-driveclips-out "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/o"
+          cp out/*.sealed "$RUNNER_TEMP/o/"; cd "$RUNNER_TEMP/o"; git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A; git commit -qm "$KEY"
+          for i in $(seq 15); do git push -q origin HEAD:tmp-driveclips-out && exit 0; git pull -q --rebase origin tmp-driveclips-out; sleep $((RANDOM % 7 + 1)); done; exit 1
